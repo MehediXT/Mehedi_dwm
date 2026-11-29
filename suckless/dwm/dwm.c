@@ -27,7 +27,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -291,7 +290,6 @@ static void updatetitle(Client *c);
 static void updatewindowtype(Client *c);
 static void updatewmhints(Client *c);
 static void view(const Arg *arg);
-static void slideview(const Arg *arg);
 static Client *wintoclient(Window w);
 static Monitor *wintomon(Window w);
 static int xerror(Display *dpy, XErrorEvent *ee);
@@ -2655,90 +2653,6 @@ view(const Arg *arg)
 		selmon->tagset[selmon->seltags] = arg->ui & TAGMASK;
 	focus(NULL);
 	arrange(selmon);
-}
-
-/* Like view(), but slides the old workspace out and the new one in, the way
- * macOS Spaces do. Going to a higher tag slides left, a lower tag slides right. */
-void
-slideview(const Arg *arg)
-{
-	Monitor *m = selmon;
-	Client *c;
-	XEvent ev;
-	struct timespec start, due;
-	long long period, duens;
-	unsigned int oldtags = m->tagset[m->seltags];
-	unsigned int newtags = arg->ui & TAGMASK;
-	int dir, offset, moved = 0, frame, frames;
-	double t, e;
-
-	if (slideduration <= 0 || !newtags || newtags == oldtags) {
-		view(arg);
-		return;
-	}
-	dir = newtags > oldtags ? 1 : -1;
-
-	/* Switch tags and park the windows at their start positions while the
-	 * server is grabbed, so the compositor never shows a jump. */
-	XGrabServer(dpy);
-	view(arg);
-	for (c = m->clients; c; c = c->next) {
-		if (c->issticky)
-			continue;
-		if (ISVISIBLE(c) && !(c->tags & oldtags)) {
-			XMoveWindow(dpy, c->win, c->x + dir * m->mw, c->y);
-			moved = 1;
-		} else if (!ISVISIBLE(c) && (c->tags & oldtags)) {
-			XMoveWindow(dpy, c->win, c->x, c->y);
-			moved = 1;
-		}
-	}
-	XUngrabServer(dpy);
-	XSync(dpy, False);
-	if (!moved)
-		return;
-
-	/* One evenly spaced step per monitor refresh, paced against absolute
-	 * deadlines so the frames never drift or bunch up. */
-	frames = (slideduration * slidefps + 500) / 1000;
-	if (frames < 1)
-		frames = 1;
-	period = 1000000000LL / slidefps;
-	clock_gettime(CLOCK_MONOTONIC, &start);
-	for (frame = 1; frame <= frames; frame++) {
-		duens = start.tv_nsec + period * frame;
-		due.tv_sec = start.tv_sec + duens / 1000000000LL;
-		due.tv_nsec = duens % 1000000000LL;
-		clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &due, NULL);
-		t = (double)frame / frames;
-		e = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t); /* ease-out cubic */
-		offset = (int)(e * m->mw + 0.5);
-		for (c = m->clients; c; c = c->next) {
-			if (c->issticky)
-				continue;
-			if (ISVISIBLE(c) && !(c->tags & oldtags))
-				XMoveWindow(dpy, c->win, c->x + dir * (m->mw - offset), c->y);
-			else if (!ISVISIBLE(c) && (c->tags & oldtags))
-				XMoveWindow(dpy, c->win, c->x - dir * offset, c->y);
-		}
-		/* Send the step and keep going: waiting for the server (XSync)
-		 * stalls behind busy on-screen apps like a playing video and
-		 * turns the slide into slow motion. */
-		XFlush(dpy);
-	}
-
-	/* Settle: new windows exactly in place, old ones hidden as dwm expects. */
-	for (c = m->clients; c; c = c->next) {
-		if (c->issticky)
-			continue;
-		if (ISVISIBLE(c) && !(c->tags & oldtags))
-			XMoveWindow(dpy, c->win, c->x, c->y);
-		else if (!ISVISIBLE(c) && (c->tags & oldtags))
-			XMoveWindow(dpy, c->win, WIDTH(c) * -2, c->y);
-	}
-	XSync(dpy, False);
-	/* Windows sliding under the pointer must not steal focus. */
-	while (XCheckMaskEvent(dpy, EnterWindowMask, &ev));
 }
 
 pid_t

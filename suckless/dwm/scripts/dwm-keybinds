@@ -56,6 +56,10 @@ MEDIA       Super+\                 Mute
 MEDIA       Super+F10/F11/F12       Previous / play-pause / next
 SHOTS       Print / Super+F1        Full screenshot
 SHOTS       F6 / Super+Shift+s      Region screenshot (copied, Ctrl+V to paste)
+DRAW        Super+g                 Toggle screen draw (gromit-mpx)
+DRAW        Super+Shift+g           Clear drawings
+DRAW        Super+Ctrl+g            Undo last stroke
+DRAW        Super+Alt+g             Show / hide drawings
 SESSION     Super+`                 Switch keyboard English / Arabic
 SESSION     Super+Shift+l           Lock screen
 SESSION     Super+Shift+p           Power menu

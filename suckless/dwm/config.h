@@ -36,7 +36,7 @@ static const int showlayout         = 1;        /* 0 means no layout indicator *
 static const int showstatus         = 1;        /* 0 means no status bar */
 static const int showfloating       = 0;        /* 0 means no floating indicator */
 static int topbar                   = 1;        /* 0 means bottom bar */
-static const unsigned int baralpha  = 0x99;     /* ~60% opaque; lower = more transparent (0x00-0xff) */
+static const unsigned int baralpha  = 0xdf;     /* ~88% opaque; lower = more transparent (0x00-0xff) */
 static const unsigned int borderalpha = OPAQUE; /* keep client borders solid */
 static const unsigned int alphas[]  = { OPAQUE, baralpha, borderalpha };
 static char dmenufont[]             = "Hack:size=10"; /* match the bar font */
@@ -126,20 +126,11 @@ togglemonocle(const Arg *arg)
 		setlayout(&(Arg){.v = &layouts[2]});
 }
 
-/* static const char *gromittoggle[] = { */
-/* 	"gromit-mpx", "--toggle", NULL */
-/* }; */
-/* static const char *gromitclear[] = { */
-/* 	"gromit-mpx", "--clear", NULL */
-/* }; */
-
 /* key definitions */
 #include <X11/XF86keysym.h> /* multimedia keys (volume, play/pause, ...) */
 #define MODKEY Mod4Mask // windows key
-static const int slideduration = 250; /* Super+1..9 slide animation in ms, 0 = off */
-static const int slidefps = 100;      /* match the monitor refresh rate (HDMI-0 runs at 100 Hz) */
 #define TAGKEYS(KEY,TAG) \
-	{ MODKEY,                       KEY,      slideview,           {.ui = 1 << TAG} }, \
+	{ MODKEY,                       KEY,      view,           {.ui = 1 << TAG} }, \
 	{ MODKEY|ControlMask,           KEY,      toggleview,     {.ui = 1 << TAG} }, \
 	{ MODKEY|ShiftMask,             KEY,      tag,            {.ui = 1 << TAG} }, \
 	{ MODKEY|ControlMask|ShiftMask, KEY,      toggletag,      {.ui = 1 << TAG} },
@@ -187,8 +178,11 @@ static const Arg tagexec[] = { /* spawn application when tag is middle-clicked *
 
 static const Key keys[] = {
 	/* modifier                     key        function        argument */
-	/* { MODKEY,                       XK_F8,     spawn,		   {.v = gromittoggle} }, */
-	/* { MODKEY|ShiftMask,             XK_F8,     spawn,		   {.v = gromitclear} }, */
+	/* screen annotation (gromit-mpx) */
+	{ MODKEY,                       XK_g,      spawn,          SHCMD("if pgrep -x gromit-mpx >/dev/null; then exec gromit-mpx --toggle; else exec gromit-mpx -a -k none -u none; fi") },
+	{ MODKEY|ShiftMask,             XK_g,      spawn,          SHCMD("pgrep -x gromit-mpx >/dev/null && exec gromit-mpx --clear") },
+	{ MODKEY|ControlMask,           XK_g,      spawn,          SHCMD("pgrep -x gromit-mpx >/dev/null && exec gromit-mpx --undo") },
+	{ MODKEY|Mod1Mask,              XK_g,      spawn,          SHCMD("pgrep -x gromit-mpx >/dev/null && exec gromit-mpx --visibility") },
 	{ MODKEY,                       XK_d,      spawn,          {.v = dmenucmd } },
 	/* transparency of the focused window (like Mod+-/= for gaps):
 	 * Mod+Alt+-  more transparent, Mod+Alt+=  more solid, Mod+Alt+0  reset
