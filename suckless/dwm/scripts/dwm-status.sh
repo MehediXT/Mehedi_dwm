@@ -253,7 +253,7 @@ status() {
     kb=$(keyboard_layout)
     parts=(
         # "$(recording)"
-        "$(paint '#fab387' $'') $(paint "$name_color" 'Mehedi')"
+        "$(paint '#fab387') $(paint "$name_color" 'Mehedi')"
         "$(icon_value '#a6e3a1' "$gpu_text")"
         "$(icon_value '#eba0ac' "$cpu_icon $(temperature)")"
         "$(icon_value '#cba6f7' "$memory_icon $(memory)")"
@@ -263,12 +263,12 @@ status() {
         "$(icon_value '#94e2d5' "$(volume)")"
         "$(icon_value '#f9e2af' "$(weather_text)")"
         "${kb:+$(paint '#b4befe' $'') $kb}"
-        "$(paint '#fab387' $'') $(LC_TIME=C date '+%a %-d %b')  $(paint '#fab387' $'') $(LC_TIME=C date '+%-I:%M%P')"
+        "$(paint '#fab387' $'') $(LC_TIME=C date '+%a %-d %b') $(LC_TIME=C date '+%-I:%M%P')"
     )
     for part in "${parts[@]}"; do
         [[ -n $part ]] || continue
         text+="$separator$part"
-        separator="  $(paint "$sep_color" '│')  "
+        separator=" $(paint "$sep_color" '│') "
     done
     printf '  %s  ' "$text"
 }
