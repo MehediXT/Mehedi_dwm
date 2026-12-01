@@ -36,7 +36,7 @@ static const int showlayout         = 1;        /* 0 means no layout indicator *
 static const int showstatus         = 1;        /* 0 means no status bar */
 static const int showfloating       = 0;        /* 0 means no floating indicator */
 static int topbar                   = 1;        /* 0 means bottom bar */
-static const unsigned int baralpha  = 0xdf;     /* ~88% opaque; lower = more transparent (0x00-0xff) */
+static const unsigned int baralpha  = 0xcc;     /* ~88% opaque; lower = more transparent (0x00-0xff) */
 static const unsigned int borderalpha = OPAQUE; /* keep client borders solid */
 static const unsigned int alphas[]  = { OPAQUE, baralpha, borderalpha };
 static char dmenufont[]             = "Hack:size=10"; /* match the bar font */

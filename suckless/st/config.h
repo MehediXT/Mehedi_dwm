@@ -30,6 +30,16 @@ static float cwscale = 1.0;
 static float chscale = 1.0;
 
 /*
+ * 1: draw box/line characters (U2500-U259F) without the font, filling whole
+ *    cells, so vertical/horizontal lines join with no gaps (no dotted look).
+ */
+const int boxdraw = 1;
+const int boxdraw_bold = 0;
+
+/* braille (U28XX):  1: render as adjacent "pixels",  0: use font */
+const int boxdraw_braille = 0;
+
+/*
  * word delimiter string
  *
  * More advanced example: L" `'\"()[]{}"
@@ -94,7 +104,7 @@ char *termname = "st-256color";
 unsigned int tabspaces = 8;
 
 /* bg opacity */
-float alpha = 0.80;
+float alpha = 0.70;
 
 /* Background opacity */
 float alpha_def;

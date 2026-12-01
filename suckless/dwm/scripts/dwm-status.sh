@@ -227,31 +227,48 @@ keyboard_layout() {
     esac
 }
 
+# Colour helpers: dwm draws ^c#rrggbb^ as a text colour and ^d^ as the default.
+sep_color='#5c5248'      # dim separator
+name_color='#e8d4a8'     # bright sand
+paint() { printf '^c%s^%s^d^' "$1" "$2"; }
+# colour only the icon (first word) of "icon value"
+icon_value() {
+    local color=$1 text=$2
+    [[ -n $text ]] || return 0
+    if [[ $text == *' '* ]]; then
+        printf '%s %s' "$(paint "$color" "${text%% *}")" "${text#* }"
+    else
+        printf '%s' "$text"
+    fi
+}
+
 status() {
-    local total idle usage part text= separator=
+    local total idle usage part text= separator= kb
     local -a parts
     total=$((cpu_total - previous_cpu_total))
     idle=$((cpu_idle - previous_cpu_idle))
     usage=$(LC_ALL=C awk -v total="$total" -v idle="$idle" 'BEGIN {
         printf "%.0f", (total > 0 ? 100 * (total - idle) / total : 0)
     }')
+    kb=$(keyboard_layout)
     parts=(
         # "$(recording)"
-        "Mehedi"
-        "$gpu_text"
-        "$cpu_icon $(temperature)  $memory_icon $(memory)"
-        "$usage_icon $usage%"
-        "$network_text"
-        "$(battery)"
-        "$(volume)"
-        "$(weather_text)"
-        "$(keyboard_layout)"
-        "$(LC_TIME=C date '+%A, %b %-d  %-I:%M%P')"
+        "$(paint '#fab387' $'') $(paint "$name_color" 'Mehedi')"
+        "$(icon_value '#a6e3a1' "$gpu_text")"
+        "$(icon_value '#eba0ac' "$cpu_icon $(temperature)")"
+        "$(icon_value '#cba6f7' "$memory_icon $(memory)")"
+        "$(icon_value '#89b4fa' "$usage_icon $usage%")"
+        "$(sed -e "s/↓/^c#89dceb^↓^d^/" -e "s/↑/^c#f5c2e7^↑^d^/" <<< "$network_text")"
+        "$(icon_value '#a6e3a1' "$(battery)")"
+        "$(icon_value '#94e2d5' "$(volume)")"
+        "$(icon_value '#f9e2af' "$(weather_text)")"
+        "${kb:+$(paint '#b4befe' $'') $kb}"
+        "$(paint '#fab387' $'') $(LC_TIME=C date '+%a %-d %b')  $(paint '#fab387' $'') $(LC_TIME=C date '+%-I:%M%P')"
     )
     for part in "${parts[@]}"; do
         [[ -n $part ]] || continue
         text+="$separator$part"
-        separator=' | '
+        separator="  $(paint "$sep_color" '│')  "
     done
     printf '  %s  ' "$text"
 }

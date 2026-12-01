@@ -20,6 +20,7 @@
  *
  * To understand everything else, start reading main().
  */
+#include <ctype.h>
 #include <errno.h>
 #include <locale.h>
 #include <signal.h>
@@ -286,6 +287,8 @@ static int updategeom(void);
 static void updatenumlockmask(void);
 static void updatesizehints(Client *c);
 static void updatestatus(void);
+static Clr *statuscolor(const char *hex);
+static int walkstatus(char *text, int draw, int x0);
 static void updatetitle(Client *c);
 static void updatewindowtype(Client *c);
 static void updatewmhints(Client *c);
@@ -307,7 +310,7 @@ static pid_t winpid(Window w);
 
 /* variables */
 static const char broken[] = "broken";
-static char stext[512];
+static char stext[1024];
 static int statusw;
 static int screen;
 static int sw, sh;           /* X display screen geometry width, height */
@@ -904,23 +907,12 @@ drawbar(Monitor *m) /* take a pointer to the monitor we want to draw the bar on 
 
 	/* draw status first so it can be overdrawn by tags later */
 	if (m == selmon && m->showstatus) { /* status is only drawn on selected monitor */
-		char *text, *s, ch;
-		drw_setscheme(drw, scheme[SchemeStatus]); /* set the colorscheme used by the drawing context */
-		x = 0; /* keep track of horiz pos whil drawing */
-		for (text = s = stext; *s; s++) { /* this loop handles the dwmblocks clickable blocks */
-			if ((unsigned char)(*s) < ' ') { /* ctrl chars (ASCII < 32) are used to separate click events */
-				ch = *s;
-				*s = '\0';
-				tw = TEXTW(text) - lrpad;
-				drw_text(drw, m->ww - statusw + x, 0, tw, bh, 0, text, 0);
-				x += tw;
-				*s = ch;
-				text = s + 1;
-			}
-		}
-		tw = TEXTW(text) - lrpad + 2; /* draw the last remaining segment after the last ctrl char */
-		drw_text(drw, m->ww - statusw + x, 0, tw, bh, 0, text, 0);
-		tw = statusw; 
+		/* status text may carry colour codes: ^c#rrggbb^ sets the text
+		 * colour, ^d^ resets it (see walkstatus) */
+		drw_setscheme(drw, scheme[SchemeStatus]);
+		drw_rect(drw, m->ww - statusw, 0, statusw, bh, 1, 1);
+		walkstatus(stext, 1, m->ww - statusw);
+		tw = statusw;
 	}
 
 	for (c = m->clients; c; c = c->next) { /* drawing tag indicators */
@@ -2563,6 +2555,87 @@ updatesizehints(Client *c)
 	c->hintsvalid = 1;
 }
 
+/* status colour schemes, created once per colour and kept for reuse */
+Clr *
+statuscolor(const char *hex)
+{
+	static struct { char hex[8]; Clr *scm; } cache[32];
+	static int n;
+	char *names[3];
+	int i;
+
+	for (i = 0; i < n; i++)
+		if (!strncmp(cache[i].hex, hex, 7))
+			return cache[i].scm;
+	if (n == LENGTH(cache))
+		return scheme[SchemeStatus];
+	memcpy(cache[n].hex, hex, 7);
+	cache[n].hex[7] = '\0';
+	names[0] = cache[n].hex;
+	names[1] = barbgcolor;
+	names[2] = barbgcolor;
+	cache[n].scm = drw_scm_create(drw, names, alphas, 3);
+	return cache[n++].scm;
+}
+
+static int
+ishex6(const char *s)
+{
+	int i;
+
+	for (i = 0; i < 6; i++)
+		if (!isxdigit((unsigned char)s[i]))
+			return 0;
+	return 1;
+}
+
+/* Measure (draw = 0) or draw (draw = 1, at x0) the status text. Understands
+ * ^c#rrggbb^ (text colour) and ^d^ (default colour); ASCII control chars
+ * (statuscmd block separators) are skipped. Returns the width in pixels. */
+int
+walkstatus(char *text, int draw, int x0)
+{
+	char *s = text, *seg = text, ch;
+	Clr *cur = scheme[SchemeStatus], *next;
+	int x = 0, w, codelen;
+
+	for (;;) {
+		codelen = 0;
+		next = NULL;
+		if (*s == '^' && s[1] == 'c' && s[2] == '#' && ishex6(s + 3) && s[9] == '^') {
+			codelen = 10;
+			next = statuscolor(s + 2);
+		} else if (*s == '^' && s[1] == 'd' && s[2] == '^') {
+			codelen = 3;
+			next = scheme[SchemeStatus];
+		} else if (*s && (unsigned char)*s < ' ') {
+			codelen = 1;
+		}
+		if (codelen || !*s) {
+			ch = *s;
+			*s = '\0';
+			if (*seg) {
+				w = TEXTW(seg) - lrpad;
+				if (draw) {
+					drw_setscheme(drw, cur);
+					drw_text(drw, x0 + x, 0, w, bh, 0, seg, 0);
+				}
+				x += w;
+			}
+			*s = ch;
+			if (!*s)
+				break;
+			if (next)
+				cur = next;
+			s += codelen;
+			seg = s;
+			continue;
+		}
+		s++;
+	}
+	return x;
+}
+
 void
 updatestatus(void)
 {
@@ -2570,19 +2643,7 @@ updatestatus(void)
 		strcpy(stext, "dwm-"VERSION);
 		statusw = TEXTW(stext) - lrpad + 2;
 	} else {
-		char *text, *s, ch;
-
-		statusw  = 0;
-		for (text = s = stext; *s; s++) {
-			if ((unsigned char)(*s) < ' ') {
-				ch = *s;
-				*s = '\0';
-				statusw += TEXTW(text) - lrpad;
-				*s = ch;
-				text = s + 1;
-			}
-		}
-		statusw += TEXTW(text) - lrpad + 2;
+		statusw = walkstatus(stext, 0, 0) + 2;
 
 	}
 	drawbar(selmon);
