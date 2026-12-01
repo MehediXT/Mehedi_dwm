@@ -1,6 +1,6 @@
 # Mehedi's suckless setup
 
-![My Arch Linux desktop running dwm, with Neovim, htop, and Neofetch in st terminals](scr/new.png)
+![My Arch Linux desktop running dwm, with Neovim, htop, and Neofetch in st terminals](scr/newpic.png)
 
 My personal X11 desktop on Arch Linux, built around **dwm**, **st**, and
 **dmenu**. I use it for programming, working in the terminal, and keeping
