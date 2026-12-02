@@ -1089,8 +1089,11 @@ kscrollup(const Arg *a)
 {
 	int n = a->i;
 
-	if (IS_SET(MODE_ALTSCREEN))
+	/* full-screen app (claude, agy, less...): pass PageUp to it */
+	if (IS_SET(MODE_ALTSCREEN)) {
+		ttywrite("\033[5~", 4, 0);
 		return;
+	}
 
 	if (n < 0) n = (-n) * term.row;
 	if (n > TSCREEN.size - term.row - TSCREEN.off) n = TSCREEN.size - term.row - TSCREEN.off;
@@ -1106,8 +1109,11 @@ kscrolldown(const Arg *a)
 
 	int n = a->i;
 
-	if (IS_SET(MODE_ALTSCREEN))
+	/* full-screen app (claude, agy, less...): pass PageDown to it */
+	if (IS_SET(MODE_ALTSCREEN)) {
+		ttywrite("\033[6~", 4, 0);
 		return;
+	}
 
 	if (n < 0) n = (-n) * term.row;
 	if (n > TSCREEN.off) n = TSCREEN.off;

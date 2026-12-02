@@ -294,7 +294,9 @@ static void updatetitle(Client *c);
 static void updatewindowtype(Client *c);
 static void updatewmhints(Client *c);
 static void view(const Arg *arg);
+#if 0 /* slide animation off, see config.h */
 static void slideview(const Arg *arg);
+#endif
 static Client *wintoclient(Window w);
 static Monitor *wintomon(Window w);
 static int xerror(Display *dpy, XErrorEvent *ee);
@@ -2718,6 +2720,7 @@ view(const Arg *arg)
 	arrange(selmon);
 }
 
+#if 0 /* slide animation off, see config.h */
 /* Like view(), but slides the old workspace out and the new one in, the way
  * macOS Spaces do. Going to a higher tag slides left, a lower tag slides right. */
 void
@@ -2726,7 +2729,7 @@ slideview(const Arg *arg)
 	Monitor *m = selmon;
 	Client *c;
 	XEvent ev;
-	struct timespec start, due;
+	struct timespec start, due, now;
 	long long period, duens;
 	unsigned int oldtags = m->tagset[m->seltags];
 	unsigned int newtags = arg->ui & TAGMASK;
@@ -2771,7 +2774,13 @@ slideview(const Arg *arg)
 		due.tv_sec = start.tv_sec + duens / 1000000000LL;
 		due.tv_nsec = duens % 1000000000LL;
 		clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &due, NULL);
-		t = (double)frame / frames;
+		/* position from real elapsed time, so a late step never jerks */
+		clock_gettime(CLOCK_MONOTONIC, &now);
+		t = frame == frames ? 1.0 :
+		    ((now.tv_sec - start.tv_sec) * 1e9 + (now.tv_nsec - start.tv_nsec))
+		    / (slideduration * 1e6);
+		if (t > 1.0)
+			t = 1.0;
 		e = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t); /* ease-out cubic */
 		offset = (int)(e * m->mw + 0.5);
 		for (c = m->clients; c; c = c->next) {
@@ -2801,6 +2810,7 @@ slideview(const Arg *arg)
 	/* Windows sliding under the pointer must not steal focus. */
 	while (XCheckMaskEvent(dpy, EnterWindowMask, &ev));
 }
+#endif
 
 pid_t
 winpid(Window w)
