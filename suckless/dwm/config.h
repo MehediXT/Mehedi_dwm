@@ -129,8 +129,10 @@ togglemonocle(const Arg *arg)
 /* key definitions */
 #include <X11/XF86keysym.h> /* multimedia keys (volume, play/pause, ...) */
 #define MODKEY Mod4Mask // windows key
+static const int slideduration = 250; /* Super+1..9 slide animation in ms, 0 = off */
+static const int slidefps = 100;      /* match the monitor refresh rate (HDMI-0 runs at 100 Hz) */
 #define TAGKEYS(KEY,TAG) \
-	{ MODKEY,                       KEY,      view,           {.ui = 1 << TAG} }, \
+	{ MODKEY,                       KEY,      slideview,      {.ui = 1 << TAG} }, \
 	{ MODKEY|ControlMask,           KEY,      toggleview,     {.ui = 1 << TAG} }, \
 	{ MODKEY|ShiftMask,             KEY,      tag,            {.ui = 1 << TAG} }, \
 	{ MODKEY|ControlMask|ShiftMask, KEY,      toggletag,      {.ui = 1 << TAG} },
