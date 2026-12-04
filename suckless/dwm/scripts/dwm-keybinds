@@ -23,6 +23,8 @@ WINDOWS     Super+f                 Toggle fullscreen
 WINDOWS     Super+Shift+Space       Toggle floating
 WINDOWS     Super+Ctrl+Shift+s      Toggle sticky (window follows you)
 WINDOWS     Super+Drag Left/Right   Move / resize with the mouse
+WINDOWS     Super+u                 Scratchpad terminal (show / hide)
+APPS        Super+v                 Clipboard history: pick to paste (clipmenu)
 LAYOUT      Super+t                 Tile
 LAYOUT      Super+Shift+m           Monocle on / off (back to previous layout)
 LAYOUT      Super+s                 Spiral
@@ -30,6 +32,9 @@ LAYOUT      Super+Shift+t           Dwindle
 LAYOUT      Super+Shift+f           Floating
 LAYOUT      Super+Ctrl+Space        Previous layout
 LAYOUT      Super+h / Super+l       Shrink / grow master area
+LAYOUT      Super+Ctrl+k / j        Focused window taller / shorter (cfacts)
+LAYOUT      Super+Shift+Up / Down   Focused window taller / shorter (cfacts)
+LAYOUT      Super+Shift+o / Ctrl+o  Reset window height (cfacts)
 LAYOUT      Super+Shift+i / Ctrl+i  More / fewer master windows
 TAGS        Super+1..9              View tag
 TAGS        Super+Shift+1..9        Move window to tag

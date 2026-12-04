@@ -159,19 +159,29 @@ void
 getfacts(Monitor *m, int msize, int ssize, float *mf, float *sf, int *mr, int *sr)
 {
 	unsigned int n;
-	float mfacts, sfacts;
+	/* float mfacts, sfacts; */ /* old: before cfacts */
+	float mfacts = 0, sfacts = 0; /* cfacts: sum of every window's cfact */
 	int mtotal = 0, stotal = 0;
 	Client *c;
 
+	/* old: before cfacts (every window counted as 1)
 	for (n = 0, c = nexttiled(m->clients); c; c = nexttiled(c->next), n++);
 	mfacts = MIN(n, m->nmaster);
 	sfacts = n - m->nmaster;
+	*/
+	for (n = 0, c = nexttiled(m->clients); c; c = nexttiled(c->next), n++)
+		if (n < m->nmaster)
+			mfacts += c->cfact;
+		else
+			sfacts += c->cfact;
 
 	for (n = 0, c = nexttiled(m->clients); c; c = nexttiled(c->next), n++)
 		if (n < m->nmaster)
-			mtotal += msize / mfacts;
+			/* mtotal += msize / mfacts; */ /* old: before cfacts */
+			mtotal += msize * (c->cfact / mfacts);
 		else
-			stotal += ssize / sfacts;
+			/* stotal += ssize / sfacts; */ /* old: before cfacts */
+			stotal += ssize * (c->cfact / sfacts);
 
 	*mf = mfacts; // total factor of master area
 	*sf = sfacts; // total factor of stack area
@@ -316,10 +326,12 @@ tile(Monitor *m)
 
 	for (i = 0, c = nexttiled(m->clients); c; c = nexttiled(c->next), i++) /* loop through all tiled clients */
 		if (i < m->nmaster) { /* resize master clients */
-			resize(c, mx, my, mw - (2*c->bw), (mh / mfacts) + (i < mrest ? 1 : 0) - (2*c->bw), 0);
+			/* resize(c, mx, my, mw - (2*c->bw), (mh / mfacts) + (i < mrest ? 1 : 0) - (2*c->bw), 0); */ /* old: before cfacts */
+			resize(c, mx, my, mw - (2*c->bw), mh * (c->cfact / mfacts) + (i < mrest ? 1 : 0) - (2*c->bw), 0);
 			my += HEIGHT(c) + ih;
 		} else { /* resize stack clients */
-			resize(c, sx, sy, sw - (2*c->bw), (sh / sfacts) + ((i - m->nmaster) < srest ? 1 : 0) - (2*c->bw), 0);
+			/* resize(c, sx, sy, sw - (2*c->bw), (sh / sfacts) + ((i - m->nmaster) < srest ? 1 : 0) - (2*c->bw), 0); */ /* old: before cfacts */
+			resize(c, sx, sy, sw - (2*c->bw), sh * (c->cfact / sfacts) + ((i - m->nmaster) < srest ? 1 : 0) - (2*c->bw), 0);
 			sy += HEIGHT(c) + ih;
 		}
 }

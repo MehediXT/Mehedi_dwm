@@ -1,0 +1,7 @@
+#!/bin/sh
+# Clipboard history (Super+v): pick a clip in dmenu, then paste it into the
+# window you were in. clipmenu puts the clip in both CLIPBOARD and PRIMARY,
+# and Shift+Insert pastes in st, Neovim inside st, browsers and most GTK/Qt apps.
+clipmenu -i -l 15 -p clipboard "$@" || exit 0   # Esc in dmenu: paste nothing
+sleep 0.15                                      # let dmenu give focus back
+exec xdotool key --clearmodifiers shift+Insert

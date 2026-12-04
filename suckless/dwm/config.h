@@ -73,6 +73,17 @@ static char *colors[][3] = {
 static const char *tags[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
 /* static const char *tags[] = { "󰎤", "󰎧", "󰎪", "󰎭", "󰎱", "󰎳", "󰎶", "󰎹", "󰎼" }; */
 
+/* scratchpads: floating windows shown/hidden on any tag (Super+u) */
+typedef struct {
+	const char *name;
+	const void *cmd;
+} Sp;
+const char *spcmd1[] = { "st", "-n", "spterm", "-g", "120x34", NULL };
+static Sp scratchpads[] = {
+	/* name      cmd  */
+	{ "spterm",  spcmd1 },
+};
+
 
 static const Rule rules[] = {
 	/* xprop(1):
@@ -81,6 +92,7 @@ static const Rule rules[] = {
 	 */
 	/* class     instance  title           tags mask  isfloating  isterminal  noswallow  monitor */
 	{ "St",      NULL,     NULL,           0,         0,          1,           0,        -1 },
+	{ NULL,      "spterm", NULL,           SPTAG(0),  1,          1,           0,        -1 }, /* scratchpad terminal */
 	{ "fzfmenu", NULL,     "fzf", 	0,         1,          1,           1,        -1 }, /* xev */
 	{ NULL,      NULL,     "Event Tester", 0,         0,          0,           1,        -1 }, /* xev */
 	/* browsers must never be swallowed by the terminal they were opened from */
@@ -207,6 +219,23 @@ static const Key keys[] = {
 	{ MODKEY|ControlMask,           XK_i,      incnmaster,     {.i = -1 } }, /* decrease # of master windows */
 	{ MODKEY,                       XK_h,      setmfact,       {.f = -0.05} },
 	{ MODKEY,                       XK_l,      setmfact,       {.f = +0.05} },
+	/* old: cfacts on Super+Ctrl (awkward with the keyd Ctrl/Alt swap)
+	{ MODKEY|ControlMask,           XK_k,      setcfact,       {.f = +0.25} },
+	{ MODKEY|ControlMask,           XK_j,      setcfact,       {.f = -0.25} },
+	{ MODKEY|ControlMask,           XK_o,      setcfact,       {.f =  0.00} },
+	*/
+	{ MODKEY|ShiftMask,             XK_Up,     setcfact,       {.f = +0.25} }, /* cfacts: focused window taller */
+	{ MODKEY|ShiftMask,             XK_Down,   setcfact,       {.f = -0.25} }, /* cfacts: focused window shorter */
+	{ MODKEY|ShiftMask,             XK_o,      setcfact,       {.f =  0.00} }, /* cfacts: reset height */
+	{ MODKEY|ControlMask,           XK_k,      setcfact,       {.f = +0.25} }, /* cfacts: taller (Super+Ctrl+k) */
+	{ MODKEY|ControlMask,           XK_j,      setcfact,       {.f = -0.25} }, /* cfacts: shorter (Super+Ctrl+j) */
+	{ MODKEY|ControlMask,           XK_o,      setcfact,       {.f =  0.00} }, /* cfacts: reset (Super+Ctrl+o) */
+	/* keyd swaps left Ctrl/Alt: the physical Ctrl key arrives as Alt, so bind that too */
+	{ MODKEY|Mod1Mask,              XK_k,      setcfact,       {.f = +0.25} }, /* cfacts: taller */
+	{ MODKEY|Mod1Mask,              XK_j,      setcfact,       {.f = -0.25} }, /* cfacts: shorter */
+	{ MODKEY,                       XK_u,      togglescratch,  {.ui = 0 } },   /* scratchpad terminal */
+	{ MODKEY,                       XK_v,      spawn,          SHCMD("dwm-clipmenu") }, /* clipboard history: pick + paste */
+	/* old: { MODKEY,                       XK_v,      spawn,          SHCMD("clipmenu -i -l 15 -p clipboard") }, */ /* only copied, did not paste */
 
 
 	{ MODKEY,                       XK_Tab,    view,           {0} },
